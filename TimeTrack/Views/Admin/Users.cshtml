@@ -1,0 +1,73 @@
+@model UsersPageViewModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h1 class="h6 mb-3">Add user</h1>
+        <form asp-action="CreateUser" method="post">
+            <div asp-validation-summary="All" class="text-danger small mb-2"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Input.FullName" class="form-label"></label>
+                    <input asp-for="Input.FullName" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Input.Email" class="form-label"></label>
+                    <input asp-for="Input.Email" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Input.Designation" class="form-label"></label>
+                    <input asp-for="Input.Designation" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Input.Role" class="form-label"></label>
+                    <select asp-for="Input.Role" class="form-select" asp-items="@(new SelectList(Roles.All))"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Input.Password" class="form-label">Initial password</label>
+                    <input asp-for="Input.Password" class="form-control" autocomplete="new-password" required />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3">Create user</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h6 mb-3">All users</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Name</th><th>Email</th><th>Designation</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@user.FullName</td>
+                            <td>@user.Email</td>
+                            <td>@user.Designation</td>
+                            <td>@user.Role</td>
+                            <td><span class="badge @(user.IsActive ? "text-bg-success" : "text-bg-secondary")">@(user.IsActive ? "Active" : "Inactive")</span></td>
+                            <td class="text-end">
+                                <a asp-action="ResetPassword" asp-route-id="@user.Id" class="btn btn-outline-warning btn-sm">Reset Password</a>
+                                <a asp-action="ChangePassword" asp-route-id="@user.Id" class="btn btn-outline-primary btn-sm">Change Password</a>
+                                <form asp-action="ToggleUser" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">@(user.IsActive ? "Deactivate" : "Activate")</button>
+                                </form>
+                                <form asp-action="DeleteUser" method="post" class="d-inline" onsubmit="return confirm('Delete this user? This action cannot be undone.');">
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

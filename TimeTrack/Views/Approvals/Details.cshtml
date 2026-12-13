@@ -1,0 +1,85 @@
+@model ReviewViewModel
+@{
+    var sheet = Model.Timesheet;
+    ViewData["Title"] = "Timesheet review";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" asp-route-week="@sheet.WeekStart.Iso()">&lsaquo; Back to approvals</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h5 mb-0">@sheet.User?.FullName</h1>
+        <div class="text-body-secondary">@sheet.User?.Designation &middot; @sheet.WeekStart.ToString("dd MMM") - @sheet.WeekStart.AddDays(6).ToString("dd MMM yyyy")</div>
+    </div>
+    <span class="badge @sheet.Status.BadgeClass() fs-6">@sheet.Status</span>
+</div>
+
+@if (sheet.ReviewedAt != null)
+{
+    <div class="alert alert-secondary">
+        Reviewed by @(sheet.ReviewedBy?.FullName ?? "-") on @sheet.ReviewedAt.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm").
+        @if (!string.IsNullOrWhiteSpace(sheet.ReviewerRemarks))
+        {
+            <div><strong>Remarks:</strong> @sheet.ReviewerRemarks</div>
+        }
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Date</th><th>Project</th><th>Category</th><th>Task</th><th class="text-end">Hours</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in sheet.Entries.OrderBy(e => e.Date).ThenBy(e => e.Id))
+                    {
+                        <tr>
+                            <td class="text-nowrap">@entry.Date.ToString("ddd dd MMM")</td>
+                            <td>@(entry.Project?.Name ?? "-")</td>
+                            <td>@entry.Category</td>
+                            <td>
+                                @if (entry.EntryType == EntryType.WeekOff)
+                                {
+                                    <span class="badge text-bg-success">Week Off - Auto-approved</span>
+                                }
+                                else
+                                {
+                                    <div class="fw-semibold">@entry.TaskName</div>
+                                    @if (!string.IsNullOrWhiteSpace(entry.Description))
+                                    {
+                                        <div class="small text-body-secondary">@entry.Description</div>
+                                    }
+                                }
+                            </td>
+                            <td class="text-end">@entry.Hours.ToString("0.##")h</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr><th colspan="4">Total</th><th class="text-end">@sheet.TotalHours.ToString("0.##")h</th></tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (Model.CanReview)
+{
+    <div class="card">
+        <div class="card-body">
+            <form asp-action="Review" method="post">
+                <input type="hidden" name="id" value="@sheet.Id" />
+                <label class="form-label" for="remarks">Remarks (required when rejecting)</label>
+                <textarea id="remarks" name="remarks" class="form-control mb-3" rows="2" maxlength="500"></textarea>
+                <div class="d-flex gap-2">
+                    <button type="submit" name="approve" value="true" class="btn btn-success">Approve</button>
+                    <button type="submit" name="approve" value="false" class="btn btn-outline-danger">Reject</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

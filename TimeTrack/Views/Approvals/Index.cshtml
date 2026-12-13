@@ -1,0 +1,44 @@
+@model ApprovalsPageViewModel
+@{
+    ViewData["Title"] = "Approvals";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-week="@Model.PreviousWeek.Iso()" aria-label="Previous week">&lsaquo;</a>
+        <strong>@Model.WeekStart.ToString("dd MMM") - @Model.WeekEnd.ToString("dd MMM yyyy")</strong>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-week="@Model.NextWeek.Iso()" aria-label="Next week">&rsaquo;</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">This week</a>
+    </div>
+    <span class="badge text-bg-warning fs-6">@Model.PendingCount pending approval</span>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h1 class="h6 mb-3">Team timesheets</h1>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Employee</th><th>Designation</th><th class="text-end">Hours</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@row.FullName</td>
+                            <td>@row.Designation</td>
+                            <td class="text-end">@row.Hours.ToString("0.##")h</td>
+                            <td><span class="badge @row.Status.BadgeClass()">@(row.TimesheetId is null ? "Not started" : row.Status.ToString())</span></td>
+                            <td class="text-end">
+                                @if (row.TimesheetId is int id)
+                                {
+                                    <a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@id">@(row.Status == TimesheetStatus.Submitted ? "Review" : "View")</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

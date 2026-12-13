@@ -1,0 +1,235 @@
+@model TimesheetPageViewModel
+@{
+    ViewData["Title"] = "My Timesheet";
+    var weekIso = Model.WeekStart.Iso();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-week="@Model.PreviousWeek.Iso()" aria-label="Previous week">&lsaquo;</a>
+        <strong>@Model.WeekStart.ToString("dd MMM") - @Model.WeekEnd.ToString("dd MMM yyyy")</strong>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-week="@Model.NextWeek.Iso()" aria-label="Next week">&rsaquo;</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">This week</a>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge @Model.Status.BadgeClass() fs-6">@Model.Status</span>
+        <form asp-action="Submit" method="post">
+            <input type="hidden" name="weekStart" value="@weekIso" />
+            <button type="submit" class="btn btn-primary" disabled="@(!Model.CanSubmit)">Submit timesheet</button>
+        </form>
+    </div>
+</div>
+
+@if (Model.Status == TimesheetStatus.Rejected)
+{
+    <div class="alert alert-danger">
+        Rejected@(Model.ReviewerName is null ? "" : " by " + Model.ReviewerName).
+        @if (!string.IsNullOrWhiteSpace(Model.ReviewerRemarks))
+        {
+            <div class="mt-1"><strong>Remarks:</strong> @Model.ReviewerRemarks</div>
+        }
+        <div class="mt-1">Update your entries and submit again.</div>
+    </div>
+}
+else if (!Model.IsEditable)
+{
+    <div class="alert alert-warning">
+        This timesheet is @Model.Status.ToString().ToLowerInvariant() and locked for editing.
+        @if (Model.Status == TimesheetStatus.Approved && Model.ReviewerName != null)
+        {
+            <span>Approved by @Model.ReviewerName.</span>
+        }
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">Total hours</div>
+            <div class="fs-3 fw-bold">@Model.TotalHours.ToString("0.##")h</div>
+            <div class="progress mt-2" role="progressbar" aria-valuenow="@((int)Model.ProgressPercent)" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" style="width:@((int)Model.ProgressPercent)%"></div>
+            </div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">Weekly target</div>
+            <div class="fs-3 fw-bold">@TimesheetPageViewModel.WeeklyTarget.ToString("0")h</div>
+            <div class="small text-body-secondary">
+                @(Model.TotalHours >= TimesheetPageViewModel.WeeklyTarget ? "Target met" : (TimesheetPageViewModel.WeeklyTarget - Model.TotalHours).ToString("0.##") + "h remaining")
+            </div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-body-secondary small">Entries</div>
+            <div class="fs-3 fw-bold">@Model.Entries.Count</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="day-strip mb-3">
+    @foreach (var day in Model.Days)
+    {
+        <a asp-action="Index" asp-route-week="@weekIso" asp-route-day="@day.Date.Iso()"
+           class="day-card @(day.IsSelected ? "selected" : "") @(day.IsToday ? "today" : "")">
+            <span class="small text-body-secondary">@day.Date.ToString("ddd")</span>
+            <span class="small">@day.Date.ToString("dd MMM")</span>
+            <strong>@(day.IsWeekOff ? "Off" : day.Hours.ToString("0.##") + "h")</strong>
+        </a>
+    }
+</div>
+
+@if (Model.IsEditable)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h6 mb-3">@(Model.IsEditing ? "Edit task" : "Add task")</h2>
+            <form asp-action="@(Model.IsEditing ? "UpdateEntry" : "AddEntry")" method="post">
+                <input type="hidden" asp-for="Input.Id" />
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="Input.Date" class="form-label">Date</label>
+                        <input asp-for="Input.Date" type="date" class="form-control" min="@weekIso" max="@Model.WeekEnd.Iso()" required />
+                    </div>
+                    @if (Model.ShowWeekOff)
+                    {
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="Input.IsWeekOff" class="form-check-input" />
+                                <label asp-for="Input.IsWeekOff" class="form-check-label">Mark as Week Off (auto-approved)</label>
+                            </div>
+                        </div>
+                    }
+                    <div class="col-12" id="workFields">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="Input.ProjectId" class="form-label">Project</label>
+                                <select asp-for="Input.ProjectId" asp-items="Model.Projects" class="form-select" required>
+                                    <option value="">Select project</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Input.Category" class="form-label">Category</label>
+                                <select asp-for="Input.Category" asp-items="Model.Categories" class="form-select" required>
+                                    <option value="">Select category</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Input.Hours" class="form-label">Hours</label>
+                                <input asp-for="Input.Hours" type="number" step="0.25" min="0.25" max="24" class="form-control" required />
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Input.TaskName" class="form-label">Task</label>
+                                <input asp-for="Input.TaskName" class="form-control" maxlength="150" placeholder="What did you work on?" required />
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Input.Description" class="form-label">Description (optional)</label>
+                                <textarea asp-for="Input.Description" class="form-control" rows="2" maxlength="500"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">@(Model.IsEditing ? "Update task" : "Add task")</button>
+                    @if (Model.IsEditing)
+                    {
+                        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-week="@weekIso" asp-route-day="@Model.SelectedDay.Iso()">Cancel</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h6 mb-3">Entries this week</h2>
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="text-body-secondary mb-0">No entries logged for this week.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th><th>Project</th><th>Category</th><th>Task</th><th class="text-end">Hours</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.Entries)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@entry.Date.ToString("ddd dd MMM")</td>
+                                <td>@(entry.Project?.Name ?? "-")</td>
+                                <td>@entry.Category</td>
+                                <td>
+                                    @if (entry.EntryType == EntryType.WeekOff)
+                                    {
+                                        <span class="badge text-bg-success">Week Off - Auto-approved</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="fw-semibold">@entry.TaskName</div>
+                                        @if (!string.IsNullOrWhiteSpace(entry.Description))
+                                        {
+                                            <div class="small text-body-secondary">@entry.Description</div>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end">@entry.Hours.ToString("0.##")h</td>
+                                <td class="text-end text-nowrap">
+                                    @if (Model.IsEditable)
+                                    {
+                                        @if (entry.EntryType == EntryType.Work)
+                                        {
+                                            <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-week="@weekIso" asp-route-editId="@entry.Id">Edit</a>
+                                        }
+                                        <form asp-action="DeleteEntry" method="post" class="d-inline" onsubmit="return confirm('Delete this entry?');">
+                                            <input type="hidden" name="id" value="@entry.Id" />
+                                            <input type="hidden" name="weekStart" value="@weekIso" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr><th colspan="4">Total</th><th class="text-end">@Model.TotalHours.ToString("0.##")h</th><th></th></tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var weekOff = document.getElementById('Input_IsWeekOff');
+            var work = document.getElementById('workFields');
+            if (weekOff && work) {
+                var toggle = function () {
+                    work.classList.toggle('d-none', weekOff.checked);
+                    work.querySelectorAll('input,select,textarea').forEach(function (el) { el.disabled = weekOff.checked; });
+                };
+                weekOff.addEventListener('change', toggle);
+                toggle();
+            }
+
+            var editing = @(Model.IsEditing ? "true" : "false");
+            var date = document.getElementById('Input_Date');
+            if (date && !editing) {
+                date.addEventListener('change', function () {
+                    if (date.value) {
+                        window.location.href = '@Url.Action("Index", new { week = weekIso })&day=' + encodeURIComponent(date.value);
+                    }
+                });
+            }
+        })();
+    </script>
+}

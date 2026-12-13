@@ -1,0 +1,44 @@
+@model List<Project>
+@{
+    ViewData["Title"] = "Projects";
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h1 class="h6 mb-3">Add project</h1>
+        <form asp-action="AddProject" method="post" class="d-flex gap-2">
+            <input name="name" class="form-control" maxlength="150" placeholder="Project name" required />
+            <button type="submit" class="btn btn-primary text-nowrap">Add project</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h6 mb-3">All projects</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var project in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@project.Name</td>
+                            <td><span class="badge @(project.IsActive ? "text-bg-success" : "text-bg-secondary")">@(project.IsActive ? "Active" : "Inactive")</span></td>
+                            <td class="text-end">
+                                <form asp-action="ToggleProject" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@project.Id" />
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">@(project.IsActive ? "Deactivate" : "Activate")</button>
+                                </form>
+                                <form asp-action="DeleteProject" method="post" class="d-inline" onsubmit="return confirm('Delete this project? This action cannot be undone.');">
+                                    <input type="hidden" name="id" value="@project.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

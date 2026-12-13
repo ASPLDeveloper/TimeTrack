@@ -1,0 +1,72 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<div class="login-layout">
+    <section class="login-aside" aria-label="About TimeTrack">
+        <partial name="_Brand" />
+
+        <div class="login-aside-copy">
+            <span class="login-kicker"><span aria-hidden="true"></span> Work, in better rhythm</span>
+            <h1>Your week,<br />in focus.</h1>
+            <p>Keep time entries, weekly submissions, and approvals moving in one clear workspace.</p>
+            <ul class="login-highlights">
+                <li><span class="login-highlight-mark" aria-hidden="true">01</span><span>Log your work by day</span></li>
+                <li><span class="login-highlight-mark" aria-hidden="true">02</span><span>Submit and follow approvals</span></li>
+                <li><span class="login-highlight-mark" aria-hidden="true">03</span><span>Keep teams aligned</span></li>
+            </ul>
+        </div>
+
+        <p class="login-aside-footer">A little more clarity in every workweek.</p>
+        <div class="login-orbit login-orbit-one" aria-hidden="true"></div>
+        <div class="login-orbit login-orbit-two" aria-hidden="true"></div>
+    </section>
+
+    <section class="login-content" aria-labelledby="login-heading">
+        <div class="login-card">
+            <div class="login-icon" aria-hidden="true"><span></span></div>
+            <p class="login-eyebrow">Welcome back</p>
+            <h2 id="login-heading">Sign in to your account</h2>
+            <p class="login-description">Enter your work email and password to continue.</p>
+
+            @if (TempData["PasswordResetMessage"] is string passwordResetMessage)
+            {
+                <div class="alert alert-success" role="status">@passwordResetMessage</div>
+            }
+
+            <form asp-action="Login" method="post" class="login-form">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="validation-summary small mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label">Work email</label>
+                    <input asp-for="Email" class="form-control login-input" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@company.com" autofocus />
+                    <span asp-validation-for="Email" class="field-validation small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label">Password</label>
+                    <input asp-for="Password" class="form-control login-input" autocomplete="current-password" placeholder="Enter your password" />
+                    <span asp-validation-for="Password" class="field-validation small"></span>
+                </div>
+
+                <div class="login-options">
+                    <div class="form-check">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label">Keep me signed in</label>
+                    </div>
+                    <span class="login-session-note"><span aria-hidden="true"></span> Private workspace</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary login-submit">
+                    <span>Sign in</span><span class="login-submit-arrow" aria-hidden="true">&#8594;</span>
+                </button>
+            </form>
+
+            <p class="login-help"><a asp-action="ForgotPassword">Forgot password?</a></p>
+            <p class="login-help">Need an account? Contact your workspace administrator.</p>
+        </div>
+        <p class="login-copyright">&copy; @DateTime.UtcNow.Year TimeTrack</p>
+    </section>
+</div>
