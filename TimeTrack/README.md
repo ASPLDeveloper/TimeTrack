@@ -45,11 +45,15 @@ API writes use JSON and return standard HTTP status codes with problem details f
 Requirements: .NET 8 SDK and SQL Server LocalDB. Visual Studio's **TimeTrack.Web** launch profile opens the browser and runs the app in Development. From a terminal, run:
 
 ```powershell
+Get-Content ..\.env | Where-Object { $_ -match '^\s*[^#]' } | ForEach-Object {
+    $name, $value = $_ -split '=', 2
+    Set-Item "Env:$name" $value
+}
 dotnet restore
 dotnet run --project .\TimeTrack.Web.csproj
 ```
 
-Open `http://localhost:5000` if a browser does not open automatically. In Development, the app applies migrations and creates demo accounts/projects on first start. Configure `Seed:DefaultPassword` with local user secrets or a Development environment variable before starting the app. It is used for newly created development accounts; migrating the legacy Admin and Manager accounts to the addresses below resets their passwords once. Existing accounts already using the new addresses keep their current passwords. On Development startup, remaining `@test.com` accounts and their owned timesheets are removed; reviewer references on other users' timesheets are cleared.
+The repository-root `.env` is ignored by Git and contains this machine's Development settings. ASP.NET Core does not load `.env` files automatically; the PowerShell commands above import them into the current terminal session. Open `http://localhost:5000` if a browser does not open automatically. In Development, the app applies migrations and creates demo accounts/projects on first start. `Seed:DefaultPassword` from `.env` is used for newly created development accounts; migrating the legacy Admin and Manager accounts to the addresses below resets their passwords once. Existing accounts already using the new addresses keep their current passwords. On Development startup, remaining `@test.com` accounts and their owned timesheets are removed; reviewer references on other users' timesheets are cleared.
 
 | Email | Role |
 |---|---|
@@ -92,12 +96,37 @@ All SMTP settings, including username and password, must be present for email de
 Set them in local user secrets or the hosting environment and restart the app. If settings are missing or a send fails, errors are reported in the application logs. 
 If the app is stopped at the scheduled time, it will wait until the next scheduled weekly run.
 
-## Production deployment
+## Docker deployment
 
-- Use a managed SQL Server database and provide its connection string through deployment secrets (`ConnectionStrings__DefaultConnection`). Do not put production credentials in `appsettings.json`.
-- Apply EF Core migrations as a deployment step before starting the production app. Production startup checks for pending migrations and refuses to start if any remain.
-- On the first production start, configure `Seed__AdminEmail` and `Seed__AdminPassword` as deployment secrets to create the initial administrator. Use a unique password with at least 12 characters. Remove the bootstrap secrets after an active admin exists.
+The root-level `Dockerfile` builds a Linux image using the .NET 8 runtime. It listens on container port `8080`; terminate HTTPS at your hosting platform or reverse proxy. The image does not include SQL Server: provide a reachable SQL Server database (LocalDB is not available in Linux containers).
+
+Build from the repository root:
+
+```powershell
+docker build -t timetrack:latest .
+```
+
+For Docker Compose, copy `.env.example` to `.env`, replace every sample value, then run `docker compose up --build -d`. For `docker run` or another hosting platform, set the corresponding environment variables below directly as secrets/configuration. Never commit `.env` or use the sample values in production.
+
+### Container environment variables
+
+| Purpose | Environment variable | Required |
+|---|---|---|
+| SQL Server connection string | `ConnectionStrings__DefaultConnection` | Yes |
+| Stable JWT signing key (at least 32 bytes) | `Authentication__Jwt__SigningKey` | Yes outside Development |
+| First production admin email | `Seed__AdminEmail` | Only until an active admin exists |
+| First production admin password (12+ characters) | `Seed__AdminPassword` | Only until an active admin exists |
+| SMTP server, port, username, password, sender address | `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUsername`, `Email__SmtpPassword`, `Email__FromAddress` | Only for email delivery |
+| SMTP sender name and TLS | `Email__FromName`, `Email__EnableSsl` | Optional (defaults to `TimeTrack` and `true`) |
+| Weekly reminder schedule | `WeeklyTimesheetReminder__Enabled`, `WeeklyTimesheetReminder__DayOfWeek`, `WeeklyTimesheetReminder__TimeOfDay` | Optional (defaults to enabled, Friday, 11:30 server-local time) |
+
+Use a database connection string compatible with the hosting SQL Server and set `Encrypt=True` for production. Generate a private random JWT key of at least 32 bytes; keep it stable across restarts and replicas. SMTP settings are also required for password-recovery OTPs. If SMTP is not configured, disable reminders with `WeeklyTimesheetReminder__Enabled=false`.
+
+### Production deployment
+
+- Apply EF Core migrations as a deployment step before starting the app. Production startup checks for pending migrations and refuses to start if any remain. Install the .NET EF CLI matching the project's EF Core version and run `dotnet ef database update --project .\\TimeTrack\\TimeTrack.Web.csproj` from the repository root in the deployment pipeline against the configured database.
+- On the first production start, set `Seed__AdminEmail` and `Seed__AdminPassword` as deployment secrets to create the initial administrator. Remove the bootstrap secrets after an active admin exists.
 - Demo users and sample projects are created only in Development. If reusing a database that contains demo users, remove them before production startup.
 - Serve the app over HTTPS. Production authentication cookies are marked secure, and HSTS is enabled outside Development.
 
-Install the .NET EF CLI matching the project's EF Core version if it is not already available, then apply migrations against the configured production database with `dotnet ef database update --project .\TimeTrack.Web.csproj` in your deployment pipeline.
+The SMTP credentials previously stored in `appsettings.json` have been removed. Rotate that credential before deployment if it was real or has been used elsewhere.
