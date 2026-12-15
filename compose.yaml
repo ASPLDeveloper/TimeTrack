@@ -9,15 +9,15 @@ services:
       - "${TIMETRACK_HTTP_PORT:-8080}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__DefaultConnection: ${TIMETRACK_CONNECTION_STRING:?Set TIMETRACK_CONNECTION_STRING}
-      Authentication__Jwt__SigningKey: ${TIMETRACK_JWT_SIGNING_KEY:?Set TIMETRACK_JWT_SIGNING_KEY}
-      Seed__AdminEmail: ${TIMETRACK_ADMIN_EMAIL:-}
-      Seed__AdminPassword: ${TIMETRACK_ADMIN_PASSWORD:-}
-      Email__SmtpHost: ${TIMETRACK_SMTP_HOST:-}
-      Email__SmtpPort: ${TIMETRACK_SMTP_PORT:-587}
-      Email__SmtpUsername: ${TIMETRACK_SMTP_USERNAME:-}
-      Email__SmtpPassword: ${TIMETRACK_SMTP_PASSWORD:-}
-      Email__FromAddress: ${TIMETRACK_EMAIL_FROM_ADDRESS:-}
-      Email__FromName: ${TIMETRACK_EMAIL_FROM_NAME:-TimeTrack}
-      Email__EnableSsl: ${TIMETRACK_EMAIL_ENABLE_SSL:-true}
-      WeeklyTimesheetReminder__Enabled: ${TIMETRACK_REMINDERS_ENABLED:-false}
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Set ConnectionStrings__DefaultConnection}
+      Authentication__Jwt__SigningKey: ${Authentication__Jwt__SigningKey:?Set Authentication__Jwt__SigningKey}
+      Seed__AdminEmail: ${Seed__AdminEmail:-}
+      Seed__AdminPassword: ${Seed__AdminPassword:-}
+      Email__SmtpHost: ${Email__SmtpHost:-}
+      Email__SmtpPort: ${Email__SmtpPort:-587}
+      Email__SmtpUsername: ${Email__SmtpUsername:-}
+      Email__SmtpPassword: ${Email__SmtpPassword:-}
+      Email__FromAddress: ${Email__FromAddress:-}
+      Email__FromName: ${Email__FromName:-TimeTrack}
+      Email__EnableSsl: ${Email__EnableSsl:-true}
+      WeeklyTimesheetReminder__Enabled: ${WeeklyTimesheetReminder__Enabled:-false}

@@ -106,7 +106,7 @@ Build from the repository root:
 docker build -t timetrack:latest .
 ```
 
-For Docker Compose, copy `.env.example` to `.env.docker`, replace every sample value, then run `docker compose --env-file .env.docker up --build -d`. This keeps your native Development `.env` separate. For `docker run` or another hosting platform, set the corresponding environment variables below directly as secrets/configuration. Never commit local env files or use sample values in production.
+For Docker Compose, copy `.env.example` to `.env.docker`, replace every sample value, then run `docker compose --env-file .env.docker up --build -d`. This keeps your native Development `.env` separate. The configuration names match those used by the app and Render; `TIMETRACK_HTTP_PORT` only controls the host port in Compose. For Render or another platform, set the same application variables directly as secrets/configuration. Never commit local env files or use sample values in production.
 
 ### Container environment variables
 
