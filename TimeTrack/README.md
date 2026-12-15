@@ -1,6 +1,6 @@
 # TimeTrack - IT Timesheet Management
 
-TimeTrack is an ASP.NET Core 8 MVC application using Razor views, Bootstrap, Entity Framework Core, SQL Server, and ASP.NET Core Identity.
+TimeTrack is an ASP.NET Core 8 MVC application using Razor views, Bootstrap, Entity Framework Core with SQL Server in Development and PostgreSQL outside Development, and ASP.NET Core Identity.
 
 ## Features
 - Employee-specific timesheets with daily entries and weekly submission
@@ -98,7 +98,7 @@ If the app is stopped at the scheduled time, it will wait until the next schedul
 
 ## Docker deployment
 
-The root-level `Dockerfile` builds a Linux image using the .NET 8 runtime. It listens on container port `8080`; terminate HTTPS at your hosting platform or reverse proxy. The image does not include SQL Server: provide a reachable SQL Server database (LocalDB is not available in Linux containers).
+The root-level `Dockerfile` builds a Linux image using the .NET 8 runtime. It listens on container port `8080`; terminate HTTPS at your hosting platform or reverse proxy. Production uses PostgreSQL; provide a reachable PostgreSQL database (the image does not include a database server).
 
 Build from the repository root:
 
@@ -106,13 +106,13 @@ Build from the repository root:
 docker build -t timetrack:latest .
 ```
 
-For Docker Compose, copy `.env.example` to `.env`, replace every sample value, then run `docker compose up --build -d`. For `docker run` or another hosting platform, set the corresponding environment variables below directly as secrets/configuration. Never commit `.env` or use the sample values in production.
+For Docker Compose, copy `.env.example` to `.env.docker`, replace every sample value, then run `docker compose --env-file .env.docker up --build -d`. This keeps your native Development `.env` separate. For `docker run` or another hosting platform, set the corresponding environment variables below directly as secrets/configuration. Never commit local env files or use sample values in production.
 
 ### Container environment variables
 
 | Purpose | Environment variable | Required |
 |---|---|---|
-| SQL Server connection string | `ConnectionStrings__DefaultConnection` | Yes |
+| PostgreSQL connection string | `ConnectionStrings__DefaultConnection` | Yes in Production |
 | Stable JWT signing key (at least 32 bytes) | `Authentication__Jwt__SigningKey` | Yes outside Development |
 | First production admin email | `Seed__AdminEmail` | Only until an active admin exists |
 | First production admin password (12+ characters) | `Seed__AdminPassword` | Only until an active admin exists |
@@ -120,11 +120,11 @@ For Docker Compose, copy `.env.example` to `.env`, replace every sample value, t
 | SMTP sender name and TLS | `Email__FromName`, `Email__EnableSsl` | Optional (defaults to `TimeTrack` and `true`) |
 | Weekly reminder schedule | `WeeklyTimesheetReminder__Enabled`, `WeeklyTimesheetReminder__DayOfWeek`, `WeeklyTimesheetReminder__TimeOfDay` | Optional (defaults to enabled, Friday, 11:30 server-local time) |
 
-Use a database connection string compatible with the hosting SQL Server and set `Encrypt=True` for production. Generate a private random JWT key of at least 32 bytes; keep it stable across restarts and replicas. SMTP settings are also required for password-recovery OTPs. If SMTP is not configured, disable reminders with `WeeklyTimesheetReminder__Enabled=false`.
+Development uses the existing SQL Server LocalDB connection from `appsettings.json`; non-Development environments use PostgreSQL. These databases are separate: existing Development data is not copied to Production. Set `ConnectionStrings__DefaultConnection` to an Npgsql connection string in Production, for example `Host=db.example.com;Port=5432;Database=timetrack;Username=timetrack;Password=<secret>;SSL Mode=Require`. Generate a private random JWT key of at least 32 bytes and keep it stable across restarts and replicas. SMTP settings are also required for password-recovery OTPs. If SMTP is not configured, disable reminders with `WeeklyTimesheetReminder__Enabled=false`.
 
 ### Production deployment
 
-- Apply EF Core migrations as a deployment step before starting the app. Production startup checks for pending migrations and refuses to start if any remain. Install the .NET EF CLI matching the project's EF Core version and run `dotnet ef database update --project .\\TimeTrack\\TimeTrack.Web.csproj` from the repository root in the deployment pipeline against the configured database.
+- Apply the PostgreSQL EF Core migrations as a deployment step before starting the app. Production startup checks for pending PostgreSQL migrations and refuses to start if any remain. Set `ConnectionStrings__DefaultConnection` in the deployment environment and run `dotnet ef database update --project .\\TimeTrack\\TimeTrack.Web.csproj --context PostgreSqlApplicationDbContext` from the repository root.
 - On the first production start, set `Seed__AdminEmail` and `Seed__AdminPassword` as deployment secrets to create the initial administrator. Remove the bootstrap secrets after an active admin exists.
 - Demo users and sample projects are created only in Development. If reusing a database that contains demo users, remove them before production startup.
 - Serve the app over HTTPS. Production authentication cookies are marked secure, and HSTS is enabled outside Development.

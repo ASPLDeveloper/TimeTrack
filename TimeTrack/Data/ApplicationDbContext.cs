@@ -10,6 +10,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
+    protected ApplicationDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Timesheet> Timesheets => Set<Timesheet>();
     public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();

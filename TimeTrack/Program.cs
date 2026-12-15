@@ -17,8 +17,18 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseSqlServer(connectionString));
+}
+else
+{
+    builder.Services.AddDbContext<PostgreSqlApplicationDbContext>(options =>
+        options.UseNpgsql(connectionString));
+    builder.Services.AddScoped<ApplicationDbContext>(services =>
+        services.GetRequiredService<PostgreSqlApplicationDbContext>());
+}
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
