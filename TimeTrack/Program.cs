@@ -17,8 +17,18 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseSqlServer(connectionString));
+}
+else
+{
+    builder.Services.AddDbContext<PostgreSqlApplicationDbContext>(options =>
+        options.UseNpgsql(connectionString));
+    builder.Services.AddScoped<ApplicationDbContext>(services =>
+        services.GetRequiredService<PostgreSqlApplicationDbContext>());
+}
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -36,9 +46,18 @@ builder.Services
 var jwtIssuer = builder.Configuration["Authentication:Jwt:Issuer"] ?? "TimeTrack.Web";
 var jwtAudience = builder.Configuration["Authentication:Jwt:Audience"] ?? "TimeTrack.Api";
 var configuredSigningKey = builder.Configuration["Authentication:Jwt:SigningKey"];
+if (string.IsNullOrWhiteSpace(configuredSigningKey) && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException("Configure Authentication:Jwt:SigningKey as a deployment secret outside Development.");
+}
+
 var signingKeyBytes = string.IsNullOrWhiteSpace(configuredSigningKey)
     ? RandomNumberGenerator.GetBytes(32)
     : Encoding.UTF8.GetBytes(configuredSigningKey);
+if (signingKeyBytes.Length < 32)
+{
+    throw new InvalidOperationException("Authentication:Jwt:SigningKey must be at least 32 bytes.");
+}
 
 builder.Services.AddAuthentication()
     .AddJwtBearer(options =>
