@@ -149,8 +149,12 @@ public static class DbSeeder
         UserManager<ApplicationUser> userManager,
         IConfiguration configuration)
     {
+        // The configured production admin may legitimately reuse an email from the demo list,
+        // so it is exempt from the demo-account guard.
+        var configuredAdminEmail = configuration["Seed:AdminEmail"]?.Trim().ToUpperInvariant();
         var demoUsersPresent = await userManager.Users
             .AnyAsync(user => user.Email != null
+                && user.NormalizedEmail != configuredAdminEmail
                 && (DevelopmentSeedEmails.Contains(user.Email) || user.Email.EndsWith("@test.com")));
         if (demoUsersPresent)
         {
