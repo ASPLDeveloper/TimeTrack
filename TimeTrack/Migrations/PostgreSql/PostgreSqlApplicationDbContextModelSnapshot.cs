@@ -285,6 +285,9 @@ namespace TimeTrack.Web.Migrations.PostgreSql
                     b.Property<bool>("IsAutoApproved")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("ProjectId")
                         .HasColumnType("integer");
 

@@ -132,6 +132,14 @@ public class TimesheetController : AppController
     }
 
     [HttpPost]
+    public async Task<IActionResult> CompleteEntry(int id, DateOnly weekStart, CancellationToken ct)
+    {
+        var result = await _service.CompleteEntryAsync(_userManager.GetUserId(User)!, id, ct);
+        Flash(result);
+        return RedirectToAction(nameof(Index), new { week = weekStart.Iso() });
+    }
+
+    [HttpPost]
     public async Task<IActionResult> Submit(DateOnly weekStart, CancellationToken ct)
     {
         var result = await _service.SubmitAsync(_userManager.GetUserId(User)!, weekStart, ct);

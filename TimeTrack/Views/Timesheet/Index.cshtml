@@ -174,6 +174,10 @@ else if (!Model.IsEditable)
                                     else
                                     {
                                         <div class="fw-semibold">@entry.TaskName</div>
+                                        @if (entry.IsCompleted)
+                                        {
+                                            <span class="badge text-bg-success">Completed</span>
+                                        }
                                         @if (!string.IsNullOrWhiteSpace(entry.Description))
                                         {
                                             <div class="small text-body-secondary">@entry.Description</div>
@@ -186,6 +190,14 @@ else if (!Model.IsEditable)
                                     {
                                         @if (entry.EntryType == EntryType.Work)
                                         {
+                                            @if (!entry.IsCompleted)
+                                            {
+                                                <form asp-action="CompleteEntry" method="post" class="d-inline">
+                                                    <input type="hidden" name="id" value="@entry.Id" />
+                                                    <input type="hidden" name="weekStart" value="@weekIso" />
+                                                    <button type="submit" class="btn btn-outline-success btn-sm">Complete</button>
+                                                </form>
+                                            }
                                             <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-week="@weekIso" asp-route-editId="@entry.Id">Edit</a>
                                         }
                                         <form asp-action="DeleteEntry" method="post" class="d-inline" onsubmit="return confirm('Delete this entry?');">

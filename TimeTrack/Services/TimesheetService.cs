@@ -154,6 +154,37 @@ public sealed class TimesheetService : ITimesheetService
         return OperationResult.Ok("Entry deleted.");
     }
 
+    public async Task<OperationResult> CompleteEntryAsync(string userId, int entryId, CancellationToken ct = default)
+    {
+        var entry = await _db.TimeEntries
+            .Include(timeEntry => timeEntry.Timesheet)
+            .FirstOrDefaultAsync(timeEntry => timeEntry.Id == entryId && timeEntry.Timesheet!.UserId == userId, ct);
+
+        if (entry is null || entry.Timesheet is null)
+        {
+            return OperationResult.Fail("Entry not found.");
+        }
+
+        if (entry.EntryType != EntryType.Work)
+        {
+            return OperationResult.Fail("Only work tasks can be marked complete.");
+        }
+
+        if (!IsEditable(entry.Timesheet.Status))
+        {
+            return OperationResult.Fail("This timesheet is locked and cannot be edited.");
+        }
+
+        if (entry.IsCompleted)
+        {
+            return OperationResult.Fail("This task is already complete.");
+        }
+
+        entry.IsCompleted = true;
+        await _db.SaveChangesAsync(ct);
+        return OperationResult.Ok("Task marked complete.");
+    }
+
     public async Task<OperationResult> SubmitAsync(string userId, DateOnly weekStart, CancellationToken ct = default)
     {
         var sheet = await _db.Timesheets

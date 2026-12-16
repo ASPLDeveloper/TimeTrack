@@ -287,6 +287,9 @@ namespace TimeTrack.Web.Migrations
                     b.Property<bool>("IsAutoApproved")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("ProjectId")
                         .HasColumnType("int");
 

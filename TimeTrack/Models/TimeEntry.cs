@@ -28,4 +28,6 @@ public class TimeEntry
     public EntryType EntryType { get; set; } = EntryType.Work;
 
     public bool IsAutoApproved { get; set; }
+
+    public bool IsCompleted { get; set; }
 }
