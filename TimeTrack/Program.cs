@@ -137,7 +137,7 @@ app.MapControllerRoute(
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (app.Environment.IsDevelopment())
+    if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     {
         await db.Database.MigrateAsync();
     }
@@ -147,7 +147,7 @@ using (var scope = app.Services.CreateScope())
         if (pendingMigrations.Any())
         {
             throw new InvalidOperationException(
-                "The production database has pending migrations. Apply EF Core migrations as a deployment step before starting the application.");
+                "The production database has pending migrations. Apply EF Core migrations as a deployment step, or set Database__MigrateOnStartup=true.");
         }
     }
 
