@@ -28,7 +28,7 @@
                     </button>
                     <div class="collapse navbar-collapse" id="mainNav">
                         <ul class="navbar-nav me-auto">
-                            @if (User.IsInRole(Roles.Employee))
+                            @if (Roles.TimesheetUserRoles.Any(role => User.IsInRole(role)))
                             {
                                 <li class="nav-item"><a class="nav-link" asp-controller="Timesheet" asp-action="Index">My Timesheet</a></li>
                             }

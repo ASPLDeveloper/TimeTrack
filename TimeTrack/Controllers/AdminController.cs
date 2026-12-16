@@ -22,7 +22,7 @@ public class AdminController : AppController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Users() => View(await BuildUsersPageAsync(new CreateUserInput { Role = Roles.Employee }));
+    public async Task<IActionResult> Users() => View(await BuildUsersPageAsync(new CreateUserInput { Role = Roles.AssociateTechnicalConsultant }));
 
     [HttpGet]
     public Task<IActionResult> ResetPassword(string id) => PasswordPageAsync(id, nameof(ResetPassword));
