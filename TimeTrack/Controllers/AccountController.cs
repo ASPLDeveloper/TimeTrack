@@ -97,7 +97,12 @@ public class AccountController : Controller
         }
 
         var user = await _userManager.FindByEmailAsync(model.Email.Trim());
-        if (user is not null && user.IsActive && user.EmailConfirmed && !string.IsNullOrWhiteSpace(user.Email))
+        if (user is null || !user.IsActive || !user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "We could not send the verification email. Please try again later or contact your administrator.");
+            return View(model);
+        }
+
         {
             var cacheKey = OtpCacheKey(user.Id);
             if (!_cache.TryGetValue(cacheKey, out OtpChallenge? _))
@@ -120,11 +125,15 @@ public class AccountController : Controller
                 {
                     _cache.Remove(cacheKey);
                     _logger.LogError(exception, "Could not send a password recovery OTP to user {UserId}.", user.Id);
+                    ModelState.AddModelError(string.Empty, "We could not send the verification email. Please try again later or contact your administrator.");
+                    return View(model);
                 }
                 catch (InvalidOperationException exception)
                 {
                     _cache.Remove(cacheKey);
                     _logger.LogError(exception, "Could not send a password recovery OTP because email settings are invalid.");
+                    ModelState.AddModelError(string.Empty, "We could not send the verification email. Please try again later or contact your administrator.");
+                    return View(model);
                 }
             }
         }
