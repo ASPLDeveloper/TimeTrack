@@ -13,6 +13,8 @@ using TimeTrack.Web.Data;
 using TimeTrack.Web.Models;
 using TimeTrack.Web.Services;
 
+EnvironmentFileLoader.Load();
+
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");

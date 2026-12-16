@@ -10,7 +10,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Set ConnectionStrings__DefaultConnection}
-      Database__MigrateOnStartup: ${Database__MigrateOnStartup:-true}
+      Database__MigrateOnStartup: ${Database__MigrateOnStartup:-false}
       Authentication__Jwt__SigningKey: ${Authentication__Jwt__SigningKey:?Set Authentication__Jwt__SigningKey}
       Seed__AdminEmail: ${Seed__AdminEmail:-}
       Seed__AdminPassword: ${Seed__AdminPassword:-}

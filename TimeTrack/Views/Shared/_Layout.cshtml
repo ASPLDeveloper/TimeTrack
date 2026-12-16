@@ -28,6 +28,7 @@
                     </button>
                     <div class="collapse navbar-collapse" id="mainNav">
                         <ul class="navbar-nav me-auto">
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Profile">My profile</a></li>
                             @if (Roles.TimesheetUserRoles.Any(role => User.IsInRole(role)))
                             {
                                 <li class="nav-item"><a class="nav-link" asp-controller="Timesheet" asp-action="Index">My Timesheet</a></li>
@@ -36,7 +37,7 @@
                             {
                                 <li class="nav-item"><a class="nav-link" asp-controller="Approvals" asp-action="Index">Approvals</a></li>
                             }
-                            @if (User.IsInRole(Roles.Admin))
+                            @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.HR))
                             {
                                 <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users">Users</a></li>
                                 <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Projects">Projects</a></li>

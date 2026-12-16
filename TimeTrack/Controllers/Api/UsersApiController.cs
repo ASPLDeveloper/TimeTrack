@@ -12,7 +12,7 @@ namespace TimeTrack.Web.Controllers.Api;
 
 [ApiController]
 [Route("api/v1/users")]
-[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = Roles.Admin)]
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme, Roles = Roles.AdminOrHr)]
 [IgnoreAntiforgeryToken]
 public sealed class UsersApiController : ControllerBase
 {

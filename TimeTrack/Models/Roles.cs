@@ -6,6 +6,7 @@ public static class Roles
     public const string Manager = "Manager";
     public const string Intern = "Intern";
     public const string HR = "HR";
+    public const string AdminOrHr = Admin + "," + HR;
     public const string AssociateTechnicalConsultant = "Associate Technical Consultant";
     public const string AssociateFunctionalConsultant = "Associate Functional Consultant";
     public const string PowerBiDeveloper = "Power BI Developer";

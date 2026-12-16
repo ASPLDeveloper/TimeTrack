@@ -9,7 +9,7 @@ using TimeTrack.Web.ViewModels;
 
 namespace TimeTrack.Web.Controllers;
 
-[Authorize(Roles = Roles.Admin)]
+[Authorize(Roles = Roles.AdminOrHr)]
 public class AdminController : AppController
 {
     private readonly UserManager<ApplicationUser> _userManager;
@@ -23,18 +23,6 @@ public class AdminController : AppController
 
     [HttpGet]
     public async Task<IActionResult> Users() => View(await BuildUsersPageAsync(new CreateUserInput { Role = Roles.AssociateTechnicalConsultant }));
-
-    [HttpGet]
-    public Task<IActionResult> ResetPassword(string id) => PasswordPageAsync(id, nameof(ResetPassword));
-
-    [HttpPost]
-    public Task<IActionResult> ResetPassword(AdminPasswordViewModel input) => UpdatePasswordAsync(input, nameof(ResetPassword));
-
-    [HttpGet]
-    public Task<IActionResult> ChangePassword(string id) => PasswordPageAsync(id, nameof(ChangePassword));
-
-    [HttpPost]
-    public Task<IActionResult> ChangePassword(AdminPasswordViewModel input) => UpdatePasswordAsync(input, nameof(ChangePassword));
 
     [HttpPost]
     public async Task<IActionResult> CreateUser([Bind(Prefix = "Input")] CreateUserInput input)
@@ -86,6 +74,53 @@ public class AdminController : AppController
         return View(nameof(Users), await BuildUsersPageAsync(input));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ChangeUserPassword(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        return View(new AdminChangePasswordViewModel
+        {
+            UserId = user.Id,
+            UserEmail = user.Email ?? string.Empty
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ChangeUserPassword(AdminChangePasswordViewModel model)
+    {
+        var user = await _userManager.FindByIdAsync(model.UserId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        model.UserEmail = user.Email ?? string.Empty;
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+
+            return View(model);
+        }
+
+        Flash(OperationResult.Ok($"Password updated for {user.Email}."));
+        return RedirectToAction(nameof(Users));
+    }
+
     [HttpPost]
     public async Task<IActionResult> ToggleUser(string id)
     {
@@ -103,7 +138,14 @@ public class AdminController : AppController
         }
 
         user.IsActive = !user.IsActive;
-        await _userManager.UpdateAsync(user);
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(" ", result.Errors.Select(error => error.Description));
+            Flash(OperationResult.Fail($"User status could not be updated: {errors}"));
+            return RedirectToAction(nameof(Users));
+        }
+
         Flash(OperationResult.Ok(user.IsActive ? "User activated." : "User deactivated."));
         return RedirectToAction(nameof(Users));
     }
@@ -206,53 +248,6 @@ public class AdminController : AppController
         await _db.SaveChangesAsync();
         Flash(OperationResult.Ok("Project deleted."));
         return RedirectToAction(nameof(Projects));
-    }
-
-    private async Task<IActionResult> PasswordPageAsync(string id, string actionName)
-    {
-        var user = await _userManager.FindByIdAsync(id);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        return View("Password", new AdminPasswordViewModel
-        {
-            UserId = user.Id,
-            UserEmail = user.Email ?? string.Empty,
-            ActionName = actionName
-        });
-    }
-
-    private async Task<IActionResult> UpdatePasswordAsync(AdminPasswordViewModel input, string actionName)
-    {
-        var user = await _userManager.FindByIdAsync(input.UserId);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        input.ActionName = actionName;
-        input.UserEmail = user.Email ?? string.Empty;
-        if (!ModelState.IsValid)
-        {
-            return View("Password", input);
-        }
-
-        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-        var result = await _userManager.ResetPasswordAsync(user, token, input.NewPassword);
-        if (!result.Succeeded)
-        {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error.Description);
-            }
-
-            return View("Password", input);
-        }
-
-        Flash(OperationResult.Ok($"Password updated for {user.Email}."));
-        return RedirectToAction(nameof(Users));
     }
 
     private async Task<UsersPageViewModel> BuildUsersPageAsync(CreateUserInput input)

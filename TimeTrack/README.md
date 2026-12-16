@@ -5,7 +5,7 @@ TimeTrack is an ASP.NET Core 8 MVC application using Razor views, Bootstrap, Ent
 ## Features
 - Employee-specific timesheets with daily entries and weekly submission
 - Manager/Admin approval flows with remarks on rejection
-- Admin user and project management
+- Admin and HR user/project management, including setting user passwords and reviewing timesheets
 - Role-based access, validation, account lockout, and antiforgery protection
 
 ## REST API
@@ -29,14 +29,14 @@ Obtain a token with `POST /api/v1/auth/token` and JSON `{ "email": "user@example
 | `GET` | `/api/v1/approvals/{timesheetId}` | Manager/Admin; view details |
 | `POST` | `/api/v1/approvals/{timesheetId}/review` | Manager/Admin; JSON `approve` and optional `remarks` |
 | `GET` | `/api/v1/projects` | Any authenticated user; active projects |
-| `GET` | `/api/v1/projects?includeInactive=true` | Admin |
-| `POST` | `/api/v1/projects` | Admin; create project |
-| `PUT` | `/api/v1/projects/{id}/status` | Admin; JSON `isActive` |
-| `DELETE` | `/api/v1/projects/{id}` | Admin; only if no time entry uses it |
-| `GET` | `/api/v1/users` | Admin |
-| `POST` | `/api/v1/users` | Admin; create user |
-| `PUT` | `/api/v1/users/{id}/status` | Admin; JSON `isActive` |
-| `DELETE` | `/api/v1/users/{id}` | Admin; only if no timesheet history exists |
+| `GET` | `/api/v1/projects?includeInactive=true` | Admin/HR |
+| `POST` | `/api/v1/projects` | Admin/HR; create project |
+| `PUT` | `/api/v1/projects/{id}/status` | Admin/HR; JSON `isActive` |
+| `DELETE` | `/api/v1/projects/{id}` | Admin/HR; only if no time entry uses it |
+| `GET` | `/api/v1/users` | Admin/HR |
+| `POST` | `/api/v1/users` | Admin/HR; create user |
+| `PUT` | `/api/v1/users/{id}/status` | Admin/HR; JSON `isActive` |
+| `DELETE` | `/api/v1/users/{id}` | Admin/HR; only if no timesheet history exists |
 
 API writes use JSON and return standard HTTP status codes with problem details for errors. Role and business validation follows the existing application rules. For step-by-step Postman setup and request examples, see [API-POSTMAN.md](API-POSTMAN.md).
 
@@ -53,7 +53,8 @@ dotnet restore
 dotnet run --project .\TimeTrack.Web.csproj
 ```
 
-The repository-root `.env` is ignored by Git and contains this machine's Development settings. ASP.NET Core does not load `.env` files automatically; the PowerShell commands above import them into the current terminal session. Open `http://localhost:5000` if a browser does not open automatically. In Development, the app applies migrations and creates demo accounts/projects on first start. `Seed:DefaultPassword` from `.env` is used for newly created development accounts; migrating the legacy Admin and Manager accounts to the addresses below resets their passwords once. Existing accounts already using the new addresses keep their current passwords. On Development startup, remaining `@test.com` accounts and their owned timesheets are removed; reviewer references on other users' timesheets are cleared.
+The repository-root `.env` is ignored by Git and contains this machine's Development settings. TimeTrack loads it only when the environment is explicitly set to Development; the PowerShell commands above can also import values into the current terminal session. Open `http://localhost:5000` if a browser does not open automatically. In Development, the app applies migrations and creates demo accounts/projects on first start.
+`Seed:DefaultPassword` from `.env` is used for newly created development accounts; migrating the legacy Admin and Manager accounts to the addresses below resets their passwords once. Existing accounts already using the new addresses keep their current passwords. On Development startup, remaining `@test.com` accounts and their owned timesheets are removed; reviewer references on other users' timesheets are cleared.
 
 | Email | Role |
 |---|---|

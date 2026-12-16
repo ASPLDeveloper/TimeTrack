@@ -83,6 +83,51 @@ public class AccountController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Profile()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return Challenge();
+        }
+
+        return View(BuildProfileViewModel(user));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ChangePassword(ProfileViewModel model)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return Challenge();
+        }
+
+        model.FullName = user.FullName;
+        model.Email = user.Email ?? string.Empty;
+        model.Designation = user.Designation;
+        if (!ModelState.IsValid)
+        {
+            return View("Profile", model);
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+
+            return View("Profile", model);
+        }
+
+        await _signInManager.RefreshSignInAsync(user);
+        TempData["Success"] = "Your password was changed successfully.";
+        return RedirectToAction(nameof(Profile));
+    }
+
     [AllowAnonymous]
     [HttpGet]
     public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
@@ -233,6 +278,13 @@ public class AccountController : Controller
 
     [AllowAnonymous]
     public IActionResult AccessDenied() => View();
+
+    private static ProfileViewModel BuildProfileViewModel(ApplicationUser user) => new()
+    {
+        FullName = user.FullName,
+        Email = user.Email ?? string.Empty,
+        Designation = user.Designation
+    };
 
     private static string OtpCacheKey(string userId) => $"password-reset:otp:{userId}";
 

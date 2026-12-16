@@ -24,7 +24,7 @@ public sealed class ProjectsApiController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ApiProjectResponse>>> GetProjects([FromQuery] bool includeInactive, CancellationToken cancellationToken)
     {
-        if (includeInactive && !User.IsInRole(Roles.Admin))
+        if (includeInactive && !User.IsInRole(Roles.Admin) && !User.IsInRole(Roles.HR))
         {
             return Forbid(JwtBearerDefaults.AuthenticationScheme);
         }
@@ -46,7 +46,7 @@ public sealed class ProjectsApiController : ControllerBase
     public async Task<ActionResult<ApiProjectResponse>> GetProject(int id, CancellationToken cancellationToken)
     {
         var project = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-        if (project is null || (!project.IsActive && !User.IsInRole(Roles.Admin)))
+        if (project is null || (!project.IsActive && !User.IsInRole(Roles.Admin) && !User.IsInRole(Roles.HR)))
         {
             return NotFound();
         }
@@ -54,7 +54,7 @@ public sealed class ProjectsApiController : ControllerBase
         return Ok(ApiMappings.ToResponse(project));
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Roles = Roles.AdminOrHr)]
     [HttpPost]
     public async Task<ActionResult<ApiProjectResponse>> CreateProject(ApiCreateProjectRequest request, CancellationToken cancellationToken)
     {
@@ -71,7 +71,7 @@ public sealed class ProjectsApiController : ControllerBase
         return CreatedAtAction(nameof(GetProject), new { id = project.Id }, response);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Roles = Roles.AdminOrHr)]
     [HttpPut("{id:int}/status")]
     public async Task<ActionResult<ApiProjectResponse>> SetProjectStatus(int id, ApiSetActiveRequest request, CancellationToken cancellationToken)
     {
@@ -86,7 +86,7 @@ public sealed class ProjectsApiController : ControllerBase
         return Ok(ApiMappings.ToResponse(project));
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Roles = Roles.AdminOrHr)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteProject(int id, CancellationToken cancellationToken)
     {
