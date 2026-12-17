@@ -15,4 +15,4 @@ RUN dotnet publish "TimeTrack.Web.csproj" -c Release -o /app/publish /p:UseAppHo
 FROM base AS final
 WORKDIR /app
 COPY --from=build /app/publish .
-ENTRYPOINT ["/bin/sh", "-c", "ASPNETCORE_HTTP_PORTS=${PORT:-8080} exec dotnet TimeTrack.Web.dll"]
+ENTRYPOINT ["dotnet", "TimeTrack.Web.dll"]

@@ -99,7 +99,7 @@ If the app is stopped at the scheduled time, it will wait until the next schedul
 
 ## Docker deployment
 
-The root-level `Dockerfile` builds a Linux image using the .NET 8 runtime. It listens on Render's `PORT` environment variable and defaults to container port `8080` for Docker Compose; terminate HTTPS at your hosting platform or reverse proxy. Production uses PostgreSQL; provide a reachable PostgreSQL database (the image does not include a database server).
+The root-level `Dockerfile` builds a Linux image using the .NET 8 runtime. It listens on container port `8080`; terminate HTTPS at your hosting platform or reverse proxy. Production uses PostgreSQL; provide a reachable PostgreSQL database (the image does not include a database server).
 
 Build from the repository root:
 
