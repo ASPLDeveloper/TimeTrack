@@ -117,7 +117,7 @@ A week-off entry uses `"isWeekOff": true` and a Saturday or Sunday date; no proj
 
 ### Manager/Admin approvals
 
-Use a **Manager** or **Admin** token:
+Use a **Manager** or **Admin** token. HR accounts do not have approval access:
 
 ```http
 GET {{baseUrl}}/api/v1/approvals?weekStart=2026-12-07
@@ -140,9 +140,9 @@ Content-Type: application/json
 
 For rejection, set `approve` to `false` and include remarks.
 
-### Admin users and projects
+### Admin/HR users and projects
 
-Use an **Admin** token for user management and project changes. Examples:
+Use an **Admin** or **HR** token for user management and project changes. Examples:
 
 ```http
 GET {{baseUrl}}/api/v1/users
