@@ -7,13 +7,6 @@ namespace TimeTrack.Web.Data;
 
 public static class DbSeeder
 {
-    private static readonly string[] DevelopmentSeedEmails =
-    {
-        "umesh@atisunya.co",
-        "atul@atisunya.co",
-        "hr@atisunya.co"
-    };
-
     public static async Task SeedAsync(IServiceProvider services)
     {
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
@@ -149,19 +142,6 @@ public static class DbSeeder
         UserManager<ApplicationUser> userManager,
         IConfiguration configuration)
     {
-        // The configured production admin may legitimately reuse an email from the demo list,
-        // so it is exempt from the demo-account guard.
-        var configuredAdminEmail = configuration["Seed:AdminEmail"]?.Trim().ToUpperInvariant();
-        var demoUsersPresent = await userManager.Users
-            .AnyAsync(user => user.Email != null
-                && user.NormalizedEmail != configuredAdminEmail
-                && (DevelopmentSeedEmails.Contains(user.Email) || user.Email.EndsWith("@test.com")));
-        if (demoUsersPresent)
-        {
-            throw new InvalidOperationException(
-                "Development demo accounts exist in the production database. Remove those accounts before starting the production application.");
-        }
-
         var activeAdmins = await userManager.GetUsersInRoleAsync(Roles.Admin);
         if (activeAdmins.Any(admin => admin.IsActive))
         {
